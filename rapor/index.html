@@ -38,7 +38,8 @@
       </div>
       <div class="actions">
         <button id="newPlan">Yeni rapor</button>
-        <button id="preview" class="primary" disabled><svg><use href="#doc"/></svg>Raporu görüntüle</button>
+        <button id="preview" disabled><svg><use href="#doc"/></svg>Raporu görüntüle</button>
+        <button id="fullButton" class="primary" disabled><svg><use href="#spark"/></svg><span id="fullLabel">Ollama ile tam rapor</span></button>
       </div>
     </div>
     <p class="notice" id="notice" role="status" hidden></p>
@@ -132,8 +133,25 @@
       <div class="buttons"><button type="button" id="removeNote">Notu çıkar</button><button type="button" data-close>Vazgeç</button><button class="primary">Rapora ekle</button></div>
     </form>
   </dialog>
+  <dialog id="writer" aria-labelledby="writerTitle">
+    <form id="writerForm">
+      <div class="row"><h2 id="writerTitle">Ollama ile tam rapor</h2><button type="button" id="writerClose" data-close>Vazgeç</button></div>
+      <p id="privacy">Yerel model, her kayıt için başlığı, sonraki adımı ve durum bilgilerini kullanır. Sorumlu adı, belge referansı ve kesin tarihler modelin dışında tutulur. Serbest metinde yer alan özel bilgileri önceden gözden geçirin.</p>
+      <div id="runControls"><button type="button" id="generateFull" class="primary"><svg><use href="#spark"/></svg>Tam raporu oluştur</button>
+        <button type="button" id="discardFull" hidden>Standart rapora dön</button></div>
+      <progress id="writerProgress" aria-label="Rapor hazırlama ilerlemesi" hidden></progress>
+      <p id="writerState" role="status"></p>
+      <section id="writing" hidden></section>
+      <p class="error" role="alert"></p>
+      <div class="buttons" id="writerActions" hidden>
+        <button type="button" data-close>Vazgeç</button>
+        <button class="primary">Kaydet ve görüntüle</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="reportView" aria-labelledby="viewTitle">
     <div class="row"><h2 id="viewTitle">Rapor önizlemesi</h2><button data-close>Kapat</button></div>
+    <small id="reportType"></small>
     <div class="buttons"><button id="copy">Metni kopyala</button><button id="print">Yazdır / PDF</button><button id="md">Markdown indir</button><button class="primary" id="txt"><svg><use href="#save"/></svg>TXT indir</button></div>
     <small id="copyState" role="status"></small>
     <article class="document" id="output"></article>

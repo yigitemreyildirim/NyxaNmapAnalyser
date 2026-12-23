@@ -157,3 +157,21 @@ summary{cursor:pointer;color:var(--violet);font-weight:600}
   .document p,.document h3{color:#111}
   .document h3{font-size:12pt}
 }
+
+.title-row .actions,#runControls{display:flex;flex-wrap:wrap;gap:9px}
+#writer{width:min(780px,94vw)}
+#writerProgress{width:100%;accent-color:var(--violet);height:14px}
+#writerState{font-size:14px;background:var(--light);color:#403581;padding:12px 15px;border-radius:9px}
+#writing{display:grid;gap:14px}
+#writing h3{font-size:16px;margin:9px 0 0;color:#4936ac;border-bottom:1px solid var(--line);padding-bottom:8px}
+#writing textarea{font:400 15px/1.55 "Segoe UI",system-ui,sans-serif;field-sizing:content;min-height:6.5em}
+#writerActions{position:sticky;bottom:-25px;background:white;border-top:1px solid var(--line);padding:13px 0}
+#reportType{margin-top:5px}
+@media(max-width:780px){#writerActions{bottom:-18px}}
+@media(max-width:570px){#fullButton{width:100%}}
+
+#writing .reviewHint{border-left:3px solid #dfa64e;padding:8px 12px;background:#fff9ea;color:#76490c;border-radius:4px}
+#writing h3,#writing small{overflow-wrap:anywhere}
+
+#writing .comparison{font-size:14px;margin-top:-5px}
+.comparison p{overflow-wrap:anywhere;line-height:1.6;color:#48495e;background:#f5f6fa;border-radius:8px;padding:12px;margin-top:6px}

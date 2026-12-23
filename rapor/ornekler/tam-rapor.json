@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "name": "Bilgi güvenliği · Aralık değerlendirmesi",
+  "date": "2026-12-23",
+  "items": [
+    {
+      "id": "NYX-014",
+      "title": "Erişim yetkilerinin dönemsel onayı",
+      "owner": "Kimlik Yönetimi",
+      "priority": "Yüksek",
+      "status": "working",
+      "due": "2026-12-20",
+      "action": "Birim yöneticilerinden eksik onayları topla.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-018",
+      "title": "Yedekleme tutanaklarının arşivlenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-24",
+      "action": "",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-021",
+      "title": "Veri saklama takviminin güncellenmesi",
+      "owner": "Uyum",
+      "priority": "Orta",
+      "status": "planned",
+      "due": "2026-12-29",
+      "action": "Yeni takvimi hukuk biriminin onayına sun.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-025",
+      "title": "İş sürekliliği sorumlularının atanması",
+      "owner": "",
+      "priority": "Yüksek",
+      "status": "planned",
+      "due": "",
+      "action": "Birimlerin yedek sorumlularını listele.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-011",
+      "title": "Eğitim katılım kayıtlarının tamamlanması",
+      "owner": "İnsan Kaynakları",
+      "priority": "Düşük",
+      "status": "done",
+      "due": "2026-12-16",
+      "action": "",
+      "evidence": "EĞT-2026-12 imza listesi"
+    },
+    {
+      "id": "NYX-012",
+      "title": "Değişiklik onay sürecinin belgelenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-18",
+      "action": "",
+      "evidence": "Değişiklik kurulu tutanağı 42"
+    }
+  ],
+  "full": {
+    "model": "qwen3.5:9b",
+    "edited": true,
+    "ozet": "Altı düzeltme kaydından ikisi belge referansıyla kapandı. Açık işlerin ikisi yüksek öncelikli ve farklı kararlar gerektiriyor. Dönemsel erişim onaylarında hedef tarih geçtiği için Kimlik Yönetimi ekibinden bekleyen onayların dökümünü istemek gerekiyor. İş sürekliliği sorumlularının atanmasında ise önce çalışmayı yürütecek kişiyi ve hedef tarihi belirlemek gerekiyor.",
+    "takvim": "İlk gündem maddesi, 20 Aralık için planlanan erişim onayları. Bu iş rapor tarihinde üç gün gecikmişti. Ardından 24 Aralık hedefli yedekleme tutanaklarına ait kapanış referansı ve 29 Aralık hedefli saklama takviminin hukuk birimine sunulma durumu ele alınmalı. Hedef tarihi bulunmayan iş sürekliliği kaydı bu takvimin dışında kalıyor. Sorumlu ataması ve tarihin belirlenmesi, diğer işlerin bitmesini beklemeden görüşülebilir.",
+    "kalite": "Açık işlerin üçünde sorumlu ekip belli. İş sürekliliği kaydında hem sorumlu hem de hedef tarih eksik. Bu iki eksiklik aynı işe ait. Yedekleme tutanaklarında ise farklı bir bilgiye ihtiyaç var. Altyapı ekibi kapanış bildirmiş ancak kayıtta ilgili tutanağa ulaşmayı sağlayacak bir referans bulunmuyor. Bu nedenle kapanış oranı hesaplanırken bu iş açık sayıldı.",
+    "kararlar": "Yönetimin öncelikle iş sürekliliği çalışmasını kimin yürüteceğine ve hedef tarihin ne olacağına karar vermesi önerilir. Kimlik Yönetimi ekibinden geciken onaylar için güncel bir plan, Altyapı ekibinden kapanış referansı, Uyum ekibinden ise hukuk birimine gönderilen sürümün bilgisi istenebilir. Bir sonraki toplantıda bu bilgileri ilgili kayıtlarla karşılaştırmak, hangi işlerin ilerlediğini ve hangilerinin hâlâ karar beklediğini gösterecektir.",
+    "yontem": "Değerlendirme 23 Aralık 2026 tarihli kayıtların durumunu gösterir. Bir işin kapanmış sayılması için durumunun kapalı olması ve kayıtta bir belge referansı bulunması gerekir. Hedef tarihi rapor gününden önce kalan açık işler gecikmiş sayılır. Tarih girilmeyen işler açık iş sayısına dahildir. Bu işler için gecikme süresi hesaplanmaz.",
+    "kayitlar": [
+      {
+        "id": "NYX-014",
+        "degerlendirme": "Dönemsel erişim onayları için çalışma sürüyor. Kayıt, bazı birim yöneticilerinin onaylarının beklendiğini gösteriyor. Hangi birimlerden yanıt alınamadığı ve gecikmenin nedeni belirtilmemiş. Bu bilgiler olmadan kalan işin ne zaman biteceğini değerlendirmek güç.",
+        "takip": "Kimlik Yönetimi ekibi, her birim için beklenen onayı, son talep tarihini ve gelen yanıtı aynı listede izleyebilir. Yanıt bekleyen birimlerle yeniden iletişime geçtikten sonra güncel teslim planını kayda ekleyebilir. Böylece bir sonraki incelemede hangi onayların alındığı ve hangilerinin beklediği doğrudan görülebilir."
+      },
+      {
+        "id": "NYX-025",
+        "degerlendirme": "İş sürekliliği çalışmasında birimlerin yedek sorumlularını listeleme adımı tanımlanmış. Bu listeyi kimin derleyeceği ve hangi tarihte teslim edeceği henüz belirlenmemiş. Kaydın yüksek öncelikli olması, teslim tarihi hakkında tek başına bilgi vermiyor.",
+        "takip": "Listeyi hazırlayacak sorumlu ile hedef tarihi birlikte kararlaştırın. Her birimin bildirdiği yedek sorumluyu ve teyit durumunu ayrı satırlarda izleyin. Liste tamamlandığında, henüz teyit vermeyen birimlerin de görülebildiği son sürümü kayda bağlayın."
+      },
+      {
+        "id": "NYX-018",
+        "degerlendirme": "Altyapı ekibinin yedekleme tutanaklarını arşivleme işi kaynakta kapalı görünüyor. Arşiv kaydına ait referans girilmediği için bildirilen kapanış ile ilgili tutanak arasında bağlantı kurulamıyor. Tutanakların arşivde bulunup bulunmadığı bu veriden anlaşılamıyor.",
+        "takip": "Altyapı ekibinden ilgili dönemin tutanak adını veya arşiv kayıt numarasını isteyin. Bilgiyi eklerken referansın doğru döneme ve doğru tutanağa ait olduğunu kontrol edin. Sonraki raporda kapanış durumu güncel kayıt üzerinden yeniden hesaplanabilir."
+      },
+      {
+        "id": "NYX-021",
+        "degerlendirme": "Veri saklama takviminin güncellenmesi planlama aşamasında. Kayıtlı sonraki adım, yeni takvimin hukuk biriminin onayına sunulması. Mevcut kayıtta gönderim veya onay bilgisi yer almıyor. Bu nedenle takvimin incelemeye sunulması ile onayın alınması ayrı ayrı izlenmeli.",
+        "takip": "Uyum ekibi, incelemeye gönderdiği takvimin sürümünü ve gönderim tarihini kaydedebilir. Hukuk birimi değişiklik isterse her talebin hangi sürümde karşılandığını belirtmek, son onayın hangi metne ait olduğunu izlemeyi kolaylaştırır."
+      },
+      {
+        "id": "NYX-012",
+        "degerlendirme": "Değişiklik onay sürecinin belgelenmesi için kapanış referansı olarak Değişiklik Kurulu tutanağı gösterilmiş. Bu bilgi, sürecin hangi toplantı kaydına dayandığını bulmayı kolaylaştırıyor. Kayıt, tutanağın içeriği veya sürecin uygulamadaki sonuçları hakkında ayrıntı vermiyor.",
+        "takip": "Tutanak numarasını, toplantı tarihi ve onaylanan süreç belgesinin sürümüyle birlikte saklamak yararlı olur. İleride süreç güncellenirse hangi kararın hangi sürüme dayanak oluşturduğu bu bilgilerden izlenebilir."
+      },
+      {
+        "id": "NYX-011",
+        "degerlendirme": "Eğitim katılımına ilişkin kayıt, Aralık dönemine ait imza listesine referans verilerek kapatılmış. Düzeltme kaydı üzerinden ilgili liste bulunabilir. Katılması beklenen kişiler ve fiilî katılım sayısı bu kayıtta yer almadığı için katılım oranı hakkında bir sonuca varılamaz.",
+        "takip": "İmza listesi referansını eğitim adı ve oturum tarihiyle birlikte saklamak, aynı dönemde düzenlenen eğitimlerin belgelerini ayırt etmeyi kolaylaştırır. Katılımın ayrıca değerlendirilmesi gerekirse beklenen katılımcı listesi ile ilgili oturumun imza listesi karşılaştırılabilir."
+      }
+    ]
+  }
+}

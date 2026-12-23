@@ -5,6 +5,7 @@
   const labels = { planned: 'Planlandı', working: 'Sürüyor', review: 'Onay bekliyor', done: 'Kapandı' };
   const priorities = ['Yüksek', 'Orta', 'Düşük'];
   const maxBytes = 2 * 1024 * 1024;
+  const maxFileBytes = 12 * 1024 * 1024;
   const maxRows = 500;
   const fields = ['id', 'title', 'owner', 'priority', 'status', 'due', 'action', 'evidence'];
   const dateTR = iso => iso ? iso.split('-').reverse().join('.') : 'Belirtilmedi';
@@ -39,7 +40,7 @@
   }
 
   function validate(plan) {
-    checkObject(plan, ['version', 'name', 'date', 'items', 'note'], 'Dosya');
+    checkObject(plan, ['version', 'name', 'date', 'items', 'note', 'full'], 'Dosya');
     if (plan.version !== 1 || !Array.isArray(plan.items) || plan.items.length > maxRows) {
       throw Error('Sürüm 1 biçiminde en fazla ' + maxRows + ' kayıt yüklenebilir.');
     }
@@ -68,14 +69,68 @@
     });
     const result = { version: 1, name, date: plan.date, items };
     if (plan.note !== undefined) result.note = validateNote(plan.note);
+    if (plan.full !== undefined) result.full = validateFull(plan.full, items);
     return result;
   }
 
+  const paragraphs = ['ozet','takvim','kalite','kararlar','yontem'];
+  function reviewText(value) {
+    const s = value.toLocaleLowerCase('tr');
+    if (/belirlenemeyeceğ|mümkün değildir|zorunlu|şarttır|tamamlanana kadar|olmadan.{0,45}(?:yapılamaz|edilemez|belirlenemez)/u.test(s)) {
+      return 'Bu ön koşul kayıtta açıkça belirtilmiş mi? Kaynakta yoksa çıkarın veya öneri olarak ifade edin.';
+    }
+    if (/fiil[iî] tamamlanma durumu mevcut değil|tamamlanmadığını|tamamlandığını|bağımsız.{0,50}incelen|doğrulanmış|kanıtlanmış/u.test(s)) {
+      return 'Fiilî tamamlanma ve kanıt içeriği bağımsız olarak doğrulanmadı. Bu ifadeyi kayıttaki bilgilerle karşılaştırın.';
+    }
+    if (/acilen|derhal|tamamlanması beklen|öngörülmektedir|neden olmuştur|kaynaklanmaktadır/u.test(s)) {
+      return 'Aciliyet, tahmin veya neden belirten ifadeleri kaynaktaki bilgilerle karşılaştırın.';
+    }
+    return '';
+  }
+
+  function validateFull(data, items) {
+    checkObject(data, ['model','kayitlar','edited','review',...paragraphs], 'Tam rapor');
+    const ids = new Set(items.map(x => x.id));
+    if (!items.length || !Array.isArray(data.kayitlar) || data.kayitlar.length !== ids.size) {
+      throw Error('Tam rapor bütün kayıtları kapsamalıdır.');
+    }
+    const result = {model:clean(data.model,90,'Model',true)};
+    if (data.edited === true) result.edited = true;
+    if (data.review !== undefined) {
+      checkObject(data.review,['fields','changed'],'İnceleme');
+      const {fields,changed} = data.review;
+      if (fields !== paragraphs.length + 2 * items.length ||
+          !Number.isInteger(changed) || changed < 0 || changed > fields) {
+        throw Error('İnceleme sayıları kayıtlarla eşleşmiyor.');
+      }
+      result.review = {fields,changed};
+    }
+    if (!/^[a-zA-Z0-9._:/-]+$/.test(result.model)) throw Error('Geçersiz model adı.');
+    for (const field of paragraphs) result[field] = clean(data[field],4000,'Bölüm metni',true);
+    result.kayitlar = data.kayitlar.map(x => {
+      checkObject(x,['id','degerlendirme','takip'],'Kayıt değerlendirmesi');
+      if (!ids.delete(x.id)) throw Error('Raporda tekrarlı veya bilinmeyen kayıt kodu var.');
+      return {id:x.id, degerlendirme:clean(x.degerlendirme,3000,'Değerlendirme',true),
+        takip:clean(x.takip,3000,'İzleme önerisi',true)};
+    });
+    return result;
+  }
+
+  // Yerel sunucuya yalnızca temel plan gider. Önceki taslaklar yeni üretime katılmaz.
+  function sourcePlan({version,name,date,items}) {
+    return {version,name,date,items};
+  }
+
   function parse(text) {
-    if (new TextEncoder().encode(text).length > maxBytes) throw Error('Dosya boyutu 2 MB sınırını aşıyor.');
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > maxFileBytes) throw Error('Dosya boyutu 12 MB sınırını aşıyor.');
     let obj;
     try { obj = JSON.parse(text.replace(/^\uFEFF/, '')); }
-    catch { throw Error('JSON okunamadı. Dosyanın biçimini kontrol edin.'); }
+    catch {
+      if (bytes > maxBytes) throw Error('Dosya boyutu 2 MB sınırını aşıyor.');
+      throw Error('JSON okunamadı. Dosyanın biçimini kontrol edin.');
+    }
+    if (bytes > maxBytes && !obj?.full) throw Error('Dosya boyutu 2 MB sınırını aşıyor.');
     return validate(obj);
   }
 
@@ -144,7 +199,7 @@
       }
     }
     const gaps = [
-      ['missingEvidence','kayıtta kapanış kanıtı eksik. Onay bekliyor.', x => x.unconfirmed],
+      ['missingEvidence','kayıtta kapanış kanıtının referansı eksik. Onay bekliyor.', x => x.unconfirmed],
       ['missingOwner','açık iş için sorumlu atanmadı.', x => !x.owner],
       ['missingDate','açık işte hedef tarih eksik. Gecikme hesaplanamadı.', x => !x.due],
       ['missingAction','açık iş için sonraki adım yazılmadı.', x => !x.action && x.state !== 'review']
@@ -162,38 +217,62 @@
 
   const metrics = {
     total: 'toplam', closed: 'kanıt referansıyla kapalı', open: 'açık', late: 'gecikmiş',
-    soon: 'bugün veya sonraki yedi günde teslim', high: 'yüksek öncelikli açık',
+    soon: 'teslimi yaklaşan', high: 'yüksek öncelikli açık',
     review: 'onay bekleyen', missingEvidence: 'kapalı bildirilmiş ancak kanıt referansı eksik',
     missingOwner: 'sorumlusuz açık', missingDate: 'hedef tarihi eksik açık', missingAction: 'sonraki adımı eksik açık'
   };
 
-  // Bu sınırdan yalnızca tam sayılar geçer. Kayıt başlıkları ve diğer metinler yerelde kalır.
+  // Konular ayrı seçilir. Toplu sayılardan aynı işte iki eksik olduğu çıkarılamaz.
+  const topics = [
+    ['late', 'geciken işler için teslim planını güncelleme', 'gecikmeyi gidermek için atılacak ilk adım'],
+    ['missingOwner', 'sorumlusu bulunmayan iş için ekip içinde sorumlu belirleme', 'sorumlusu olmayan işleri kimin üstleneceği'],
+    ['missingEvidence', 'kapanış kaydına eksik belge referansını ekleme', 'belge referansını sağlayacak kişi'],
+    ['missingDate', 'tarihi belirtilmeyen işlere hedef tarih belirleme', 'eksik hedef tarihini kimin belirleyeceği'],
+    ['missingAction', 'yapılacak bir sonraki adımı belirleme', 'sonraki adımı kayda ekleyecek kişi'],
+    ['review', 'bekleyen kapanış onaylarını inceleme', 'kapanışı kimin onaylayacağı'],
+    ['soon', 'yaklaşan teslimler için hazırlığı gözden geçirme', 'teslim öncesi kalan adımlar'],
+    ['high', 'yüksek öncelikli işlerin durumunu değerlendirme', 'bu işlerde öncelikle ele alınacak adım'],
+    ['open', 'devam eden işlerin ilerlemesini gözden geçirme', 'açık işlerde atılacak ilk adım'],
+    ['closed', 'kapanış belgelerini arşivleme', 'arşivlenen kapanış belgelerine nasıl erişileceği']
+  ];
+
   function messages(counts) {
     checkObject(counts, Object.keys(metrics), 'Özet');
-    const lines = Object.entries(metrics).map(([key, label]) => {
+    for (const key of Object.keys(metrics)) {
       const n = counts[key];
       if (!Number.isInteger(n) || n < 0 || n > maxRows) throw Error('Özet sayıları geçersiz.');
-      return label + ' = ' + n;
-    });
+    }
     if (!counts.total || counts.total !== counts.open + counts.closed ||
         counts.late + counts.soon + counts.missingDate > counts.open ||
-        counts.missingEvidence > counts.review ||
+        counts.missingEvidence > counts.review || counts.missingAction + counts.review > counts.open ||
         Object.keys(metrics).slice(3).some(k => counts[k] > counts.open)) throw Error('Özet tutarsız.');
+    const selected = topics.filter(([key]) => counts[key] > 0 &&
+      !(key === 'closed' && counts.open) && !(key === 'review' && counts.missingEvidence));
+    const [decision, other] = selected;
+    const question = other && !['open','high','soon'].includes(other[0]) ? other : decision;
+    const focus = ([key, action, followUp], isQuestion) =>
+      (isQuestion ? 'soru — ' + followUp : 'karar — ' + action) +
+      ' (' + metrics[key] + ' kayıt sayısı = ' + counts[key] + ')';
+    const agenda = [focus(decision, false), focus(question, true)];
+    if ([decision, question].some(([key]) => key === 'missingEvidence')) {
+      agenda.push('Eksik olan bilgi belge referansıdır. Bu konudaki her cümlede “referans” sözcüğünü kullan. Belgenin eksik olduğunu söyleme.');
+    }
+    if (decision[0] === 'missingOwner') {
+      agenda.push('Sorumluyu ekip seçsin. Belirli bir kişiye veya unvana görev verme.');
+    }
+    if (decision[0] === 'high') {
+      agenda.push('Öncelik yalnızca iş sırasını belirtir. Aciliyet bilgisi yok. “Hemen”, “şimdi” veya “acilen” deme.');
+    }
     return [
       {role: 'system', content: [
-        'Bir iç kontrol toplantısı için Türkçe karar notu yazan editörsün. Yalnızca verilen toplu sayımları kullan.',
-        'Sayımları tekrar etme. Kategoriler örtüşebilir. Neden, kişi, kurum, tarih, süre, etki veya teknik ayrıntı uydurma.',
-        'Yalnızca iki metin alanı olan bir JSON nesnesi döndür. Markdown, bağlantı, sayı ve açıklama ekleme.',
-        '“karar” alanına yöneticinin alabileceği somut bir süreç kararını öner. Kesinleşmiş gibi yazma.',
-        '“soru” alanına ekibin toplantıda cevaplayabileceği tek bir takip sorusu yaz. Soru işaretiyle bitir.',
-        'Her alan en fazla 180 karakter olsun. Doğal, sade Türkçe kullan. Selamlama ve genel övgü ekleme.'
+        'Türkçe toplantı notu yaz. JSON içinde iki kısa cümle döndür. Her cümle en fazla on iki kelime olsun.',
+        'karar alanında tek bir eylem öner. Öneriyi “-alım” veya “-elim” ile kur ve noktayla bitir.',
+        'soru alanında doğrudan ekibe tek bir soru sor. Soru işaretiyle bitir.',
+        'Her alan yalnızca kendi konusuna değinsin. İki grubun aynı kayıtlardan oluştuğunu varsayma.',
+        'Süre ve takvim taahhüdü verme. Bugün, yarın, gün sayısı veya benzer zaman ifadesi yazma.',
+        'Sayı, ad, neden veya ek görev yazma. Eksik veya gecikmiş olduğu belirtilmeyen bir işi öyle gösterme.'
       ].join('\n')},
-      {role: 'user', content: [
-        'Açık iş yoksa kapanış belgelerinin saklanmasına odaklan. Açık iş varsa yalnızca sıfırdan büyük grupları ele al.',
-        'Gecikme veya sorumlu eksikliği varsa önce bu konuda bir karar öner. Soruyu mümkünse diğer bir kayıt eksikliğine ayır.',
-        'Eksik kanıt, işin tamamlanmadığını kanıtlamaz. Kanıtın içeriğini görmedin. Eksik tarih gecikme sayılmaz.',
-        'Sayımlar', ...lines
-      ].join('\n')}
+      {role: 'user', content: agenda.join('\n')}
     ];
   }
 
@@ -208,8 +287,23 @@
     return {karar, soru};
   }
 
+  function validateDraft(obj) {
+    const note = validateNote(obj);
+    // Süre ve öncelik taahhütleri sayımlardan çıkarılamaz. Elle girilen notlara uygulanmaz.
+    const words = (note.karar + ' ' + note.soru).toLocaleLowerCase('tr').match(/\p{L}+/gu) || [];
+    const calendar = /^(?:bugün|yarın|dün|hafta|saat|pazartesi|salı|çarşamba|perşembe|cuma|pazar|derhal|hemen|acilen|aylık|yıllık|dakika|gün(?!cel|dem))/u;
+    const amounts = /^(?:ay|yıl|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli)$/u;
+    const informal = /^(?:sen|sana|senden|kimsin|soruyoruz|etelim)$/u;
+    if (words.some(word => calendar.test(word) || amounts.test(word) || informal.test(word)) ||
+        !/^[^.!?;]+[.]$/u.test(note.karar) || !/^[^.!?;]+[?]$/u.test(note.soru)) {
+      throw Error('Taslakta uygunsuz ifade, ek süre veya birden çok cümle var.');
+    }
+    return note;
+  }
+
   function render(result, format = 'txt', note = result.plan.note) {
     if (!result.rows.length) throw Error('Rapor için en az bir kayıt ekleyin.');
+    if (result.plan.full) return renderFull(result, format, note);
     const {plan, rows, counts, summary, gaps, teams} = result;
     const md = format === 'md';
     const escape = t => md ? t.replace(/[\\\u0060*_[\]<>#|~!&]/gu, '\\$&') : t;
@@ -223,8 +317,8 @@
     if (note) {
       const {karar, soru} = validateNote(note);
       lines.push('', md ? '### Editör notu · öneri' : 'Editör notu · öneri', '');
-      item(karar);
-      item(soru);
+      item('Karar önerisi — ' + karar);
+      item('Takip sorusu — ' + soru);
     }
     section('02   Durum ve öncelik dağılımı');
     for (const [state, label] of Object.entries(labels)) item(label + ' — ' + rows.filter(r => r.state === state).length);
@@ -261,6 +355,73 @@
     return lines.join('\n') + '\n';
   }
 
+  function renderFull(result, format, note) {
+    const {plan, rows, active, counts:c, teams, percent} = result;
+    const f = plan.full;
+    const byId = new Map(f.kayitlar.map(x => [x.id,x]));
+    const md = format === 'md';
+    const lines = [];
+    const safe = t => md ? t.replace(/[\\\u0060*_[\]<>#|~!&]/gu, '\\$&') : t;
+    function heading(level, title) {
+      if (lines.length) lines.push('');
+      lines.push((md ? '#'.repeat(level) + ' ' : '') + safe(title));
+      if (!md && level < 3) lines.push('─'.repeat(Math.min(title.length, 76)));
+    }
+    const paragraph = t => lines.push('',safe(t));
+    const entry = t => lines.push('- ' + safe(t));
+    heading(1, 'NYXA · ' + plan.name);
+    const version = f.edited ? 'Düzenlenmiş metin' : f.review ? 'Modelin gözden geçirdiği rapor' : 'Model taslağı';
+    paragraph('Düzeltme raporu  /  ' + dateTR(plan.date) + '  /  ' + version + ' · ' + f.model);
+    heading(2,'01   Yönetici özeti');
+    paragraph(c.total + ' kayıt  ·  ' + c.closed + ' kapalı  ·  ' + c.open + ' açık  ·  %' + percent.toLocaleString('tr-TR') + ' kapanış');
+    paragraph(f.ozet);
+    heading(2,'02   Öncelikler ve teslim planı');
+    paragraph(f.takvim);
+    lines.push('');
+    const list = (label, group) => {
+      if (group.length) entry(label + ' (' + group.length + ') — ' + group.map(x=>x.id).join(', '));
+    };
+    list('Yüksek öncelikli açık işler',active.filter(x=>x.priority==='Yüksek'));
+    list('Gecikenler',active.filter(x=>x.late));
+    list('Yakın teslimler',active.filter(x=>x.soon));
+    list('Hedef tarihi beklenenler',active.filter(x=>!x.due));
+    list('Onay bekleyenler',active.filter(x=>x.state==='review'));
+    if (!c.open) entry('Takip gerektiren açık iş yok.');
+    heading(2,'03   Sorumluluklar ve kayıt kalitesi');
+    paragraph(f.kalite);
+    if (teams.size) {
+      lines.push('');
+      for (const [owner, group] of teams) list(owner || 'Sorumlu atanmadı', group);
+      list('Kapanış referansı beklenenler',active.filter(x=>x.unconfirmed));
+      list('Sonraki adımı eksik olanlar',active.filter(x=>!x.action && x.state!=='review'));
+    }
+    heading(2,'04   Kayıt bazında değerlendirme');
+    for (const row of rows) {
+      const part = byId.get(row.id);
+      heading(3,row.id+' · '+row.title);
+      paragraph([labels[row.state],row.priority+' öncelik',row.owner || 'Sorumlu atanmadı'].join('  /  '));
+      lines.push('');
+      entry('Hedef tarih — ' + dateTR(row.due) + (row.state==='done' || !row.due ? '' : ' · ' + row.timing));
+      if (row.action && row.state!=='done') entry('Kayıtlı adım — ' + row.action);
+      if (row.unconfirmed) entry('Kapanış bildirildi. Belge referansı henüz kayda girilmedi.');
+      if (row.evidence) entry('Kanıt referansı — ' + row.evidence);
+      paragraph(part.degerlendirme);
+      paragraph('Öneri — ' + part.takip);
+    }
+    heading(2,'05   Yönetim gündemi ve izleme');
+    paragraph(f.kararlar);
+    if (note) {
+      heading(3,'Editör notu · öneri');
+      paragraph(note.karar);
+      paragraph(note.soru);
+    }
+    heading(2,'06   Yöntem ve sınırlar');
+    paragraph(f.yontem);
+    paragraph('Bu raporda yalnızca kayıt alanları değerlendirildi. Belge içerikleri ve işlerin fiilen tamamlanıp tamamlanmadığı bağımsız olarak doğrulanmadı. Eksik bir referans, işin yapılmadığını göstermez.');
+    paragraph('Kapanış oranı, belge referansıyla kapatılan kayıtların toplam kayıtlara oranıdır. Yakın teslim aralığı rapor günü ile sonraki yedi takvim gününü kapsar. Bir kayıt birden fazla grupta yer alabilir.');
+    return lines.join('\n') + '\n';
+  }
+
   function demo() {
     return { version: 1, name: 'Bilgi güvenliği · Aralık değerlendirmesi', date: '2026-12-23', items: [
       { id:'NYX-014', title:'Erişim yetkilerinin dönemsel onayı', owner:'Kimlik Yönetimi', priority:'Yüksek', status:'working', due:'2026-12-20', action:'Birim yöneticilerinden eksik onayları topla.' },
@@ -272,7 +433,7 @@
     ] };
   }
 
-  const api = { labels, priorities, maxBytes, dateTR, today, validate, parse, summarize, render, messages, validateNote, demo };
+  const api = { labels, priorities, maxBytes, maxFileBytes, dateTR, today, validate, parse, summarize, render, messages, validateNote, validateDraft, validateFull, sourcePlan, paragraphs, reviewText, demo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Nyxa = api;
 })(globalThis);

@@ -61,7 +61,9 @@
     el('lateCount').classList.toggle('warn', c.late > 0);
     text('soonCount', c.soon);
     text('high', c.high + ' yüksek öncelikli');
-    el('summary').replaceChildren(...summary.map(line => element('p',line)));
+    el('summary').replaceChildren(...(plan.full ? [plan.full.ozet] : summary).map(line => element('p',line)));
+    text('fullLabel',plan.full ? 'Tam raporu düzenle' : 'Ollama ile tam rapor');
+    el('fullButton').disabled = !c.total;
     el('note').hidden = !plan.note;
     if (plan.note) el('note').replaceChildren(element('strong','Editör notu · öneri'),
       element('p', plan.note.karar), element('p', plan.note.soru));
@@ -83,10 +85,11 @@
   }
 
   function update(plan) {
-    const noteRemoved = !!plan.note;
+    const noteRemoved = !!(plan.note || plan.full);
     delete plan.note;
+    delete plan.full;
     setPlan(plan, { demo: sample, message: noteRemoved ?
-      'Veriler değiştiği için önceki karar notu çıkarıldı. Yeni not hazırlayabilirsiniz.' : '' });
+      'Veriler değiştiği için eski rapor metni çıkarıldı. Güncel kayıtlarla yeni rapor hazırlayabilirsiniz.' : '' });
   }
 
   function allowReplace() {
@@ -104,7 +107,7 @@
     e.target.value = '';
     if (!file) return;
     try {
-      if (file.size > R.maxBytes) throw Error('Dosya boyutu 2 MB sınırını aşıyor.');
+      if (file.size > R.maxFileBytes) throw Error('Dosya boyutu 12 MB sınırını aşıyor.');
       const plan = R.parse(new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()));
       if (allowReplace()) setPlan(plan, {modified:false, message:'Dosya açıldı. ' + plan.items.length + ' kayıt okundu.'});
     } catch (error) {
@@ -182,7 +185,12 @@
     try {
       const response = await fetch('/editor', {method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify(report.counts), redirect:'error', signal:request.signal});
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const detail = await response.text();
+        if (!detail || detail.length > 200) throw Error();
+        if (pending === request) text('aiInfo', detail);
+        return;
+      }
       const note = R.validateNote(await response.json());
       if (request !== pending) return;
       fields.karar.value = note.karar;
@@ -204,6 +212,145 @@
     delete next.note;
     setPlan(next, {demo:sample});
     el('ai').close();
+  };
+
+  const writer = el('writer');
+  const writerForm = el('writerForm');
+  const progress = el('writerProgress');
+  const generate = el('generateFull');
+  const sectionLabels = {ozet:'Yönetici özeti',takvim:'Öncelikler ve teslim planı',
+    kalite:'Sorumluluklar ve kayıt kalitesi',kararlar:'Yönetim gündemi ve izleme',yontem:'Yöntem ve sınırlar'};
+  let activeJob, work;
+  function setWriterBusy(busy) {
+    progress.hidden = !busy;
+    generate.disabled = !localServer || busy;
+    el('discardFull').hidden = busy || !report.plan.full;
+    el('writing').hidden = el('writerActions').hidden = busy || !work;
+    text('writerClose',busy ? 'Üretimi durdur' : 'Vazgeç');
+  }
+  function showFull(full, draft) {
+    work = full ? structuredClone(full) : null;
+    const box = el('writing');
+    box.replaceChildren();
+    if (work) {
+      const originalRows = new Map((draft?.kayitlar || []).map(row=>[row.id,row]));
+      function field(source,key,title) {
+        const label = element('label',title);
+        const area = element('textarea','');
+        area.value = source[key];
+        area.required = true;
+        area.rows = 4;
+        area.maxLength = source === work ? 4000 : 3000;
+        const warning = element('small','','reviewHint');
+        const check = () => {
+          warning.textContent = R.reviewText(area.value);
+          warning.hidden = !warning.textContent;
+        };
+        check();
+        area.oninput = () => { source[key] = area.value; work.edited = true; check(); };
+        label.append(area);
+        box.append(label,warning);
+        const previous = (source===work ? draft : originalRows.get(source.id))?.[key];
+        if (previous && previous !== source[key]) {
+          const compare = element('details','','comparison');
+          compare.append(element('summary','İlk taslakla karşılaştır'),element('p',previous));
+          box.append(compare);
+        }
+      }
+      for (const key of ['ozet','takvim','kalite']) field(work,key,sectionLabels[key]);
+      const records = new Map(work.kayitlar.map(x=>[x.id,x]));
+      for (const row of report.rows) {
+        box.append(element('h3',row.id + ' · ' + row.title),
+          element('small',[R.labels[row.state],row.owner || 'Atanmadı',R.dateTR(row.due),row.action,row.evidence].filter(Boolean).join(' / ')));
+        const record = records.get(row.id);
+        field(record,'degerlendirme','Değerlendirme');
+        field(record,'takip','Öneri');
+      }
+      box.append(element('h3','Sonuç'));
+      for (const key of ['kararlar','yontem']) field(work,key,sectionLabels[key]);
+    }
+    setWriterBusy(false);
+    text('generateFull',work ? 'Yeniden oluştur' : 'Tam raporu oluştur');
+  }
+  el('fullButton').onclick = () => {
+    showFull(report.plan.full);
+    writerForm.querySelector('.error').textContent = '';
+    text('writerState',(work?.review ? 'Ollama incelemesinden geçmiş kayıt. ' : work ? 'Kayıtlı metni düzenleyebilirsiniz. ' : '') + (localServer ?
+      'Ollama önce taslağı yazacak, ardından metni kaynak kayıtlarla karşılaştırıp düzeltecek. İki aşama birkaç dakika sürebilir.' :
+      'Ollama ile üretim için rapor klasöründe “node yerel.js” çalıştırıp gösterilen adresi açın.'));
+    writer.showModal();
+    writer.scrollTop = 0;
+  };
+  writer.onclose = () => {
+    activeJob?.abort();
+    activeJob = null;
+    work = null;
+    el('writing').replaceChildren();
+  };
+  el('discardFull').onclick = () => {
+    if (!confirm('Üretilen metin çıkarılsın mı? Düzeltme kayıtları korunur.')) return;
+    const plan = {...report.plan};
+    delete plan.full;
+    setPlan(plan,{demo:sample});
+    writer.close();
+  };
+  generate.onclick = async () => {
+    if (work && !confirm('Yeni üretim başarılı olursa ekrandaki taslak değişecek. Devam edilsin mi?')) return;
+    const job = new AbortController();
+    activeJob = job;
+    progress.value = 0;
+    setWriterBusy(true);
+    text('writerState','Yerel modele bağlanılıyor…');
+    writerForm.querySelector('.error').textContent = '';
+    try {
+      const response = await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(R.sourcePlan(report.plan)),redirect:'error',signal:job.signal});
+      if (!response.ok) throw Error(response.status === 429 ? 'Başka bir rapor hazırlanıyor.' : 'Rapor isteği işlenemedi.');
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '', complete, initial;
+      while (true) {
+        const {value,done} = await reader.read();
+        if (activeJob !== job) return;
+        if (done) break;
+        const lines = (buffer+value).split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          const event = JSON.parse(line);
+          if (event.error) throw Error(event.error);
+          if (event.progress) {
+            const {index,total,label,phase} = event.progress;
+            progress.max = total;
+            progress.value = index;
+            const stage = phase === 'review' ? 'İnceleme ve düzeltme' : 'Taslak yazımı';
+            text('writerState',stage+' · '+(index+1)+' / '+total+' · '+label);
+          }
+          if (event.draft) initial = R.validateFull(event.draft,report.plan.items);
+          if (event.full) complete = R.validateFull(event.full,report.plan.items);
+        }
+      }
+      if (!complete?.review || buffer.trim()) throw Error('İnceleme tamamlanmadı. Önceki rapor korundu.');
+      showFull(complete,initial);
+      const {fields,changed} = complete.review;
+      text('writerState',complete.model+' modelinin incelediği '+fields+' metin alanından '+changed+' tanesi değişti. '+
+        (changed ? 'Bu pencereyi kapatmadan önce ilk taslakla karşılaştırabilirsiniz. ' : '')+
+        'Model yanılabilir. Kaydederken yalnızca son metin saklanır.');
+    } catch (error) {
+      if (activeJob === job) text('writerState',error instanceof TypeError ?
+        'Yerel sunucuya bağlantı kesildi. Önceki rapor korundu.' : error.message);
+    } finally {
+      if (activeJob === job) { activeJob = null; setWriterBusy(false); }
+    }
+  };
+  writerForm.onsubmit = e => {
+    e.preventDefault();
+    if (activeJob || !work) return;
+    try {
+      setPlan({...report.plan,full:work},{demo:sample});
+      writer.close();
+      el('preview').click();
+    } catch (error) {
+      writerForm.querySelector('.error').textContent = error.message;
+    }
   };
 
   function download(ext, content) {
@@ -233,6 +380,8 @@
   }
   el('preview').onclick = () => {
     text('copyState','');
+    const label = report.plan.full ? 'Tam rapor · '+report.plan.full.model : 'Standart rapor';
+    text('reportType',label+' · '+R.render(report).split(/\s+/).filter(x=>/\p{L}/u.test(x)).length+' kelime');
     compose(el('output'));
     el('reportView').showModal();
     el('reportView').scrollTop = 0;

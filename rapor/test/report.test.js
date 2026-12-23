@@ -104,3 +104,47 @@ test('örnek JSON, TXT ve Markdown çıktıları birbiriyle tutarlı', () => {
   assert.deepEqual(result.plan,R.validate(R.demo()));
   for (const format of ['txt','md']) assert.equal(read('rapor.'+format),R.render(result,format));
 });
+
+test('gündem konuları yalnızca mevcut kayıt türlerinden seçilir', () => {
+  const topics = p => R.messages(R.summarize(p).counts)[1].content;
+  const [decision,question] = topics(R.demo()).split('\n');
+  assert.match(decision,/geciken/);
+  assert.doesNotMatch(decision,/sorumlu/);
+  assert.match(question,/sorumlusu olmayan/);
+  assert.doesNotMatch(question,/geciken/);
+  const closed = topics(one({status:'done',evidence:'Belge'}));
+  assert.match(closed,/arşiv/);
+  assert.doesNotMatch(closed,/geciken|açık|sorumlu/);
+  const missing = topics(one({due:'', priority:'Orta'}));
+  assert.match(missing,/hedef tarih/);
+  assert.doesNotMatch(missing,/geciken/);
+  const high = topics(one({priority:'Yüksek',due:'2027-01-31'}));
+  assert.match(high,/Aciliyet bilgisi yok/);
+  assert.doesNotMatch(high,/geciken/);
+});
+
+test('Ollama çıktısında süre uydurma, uzunluk ve çoklu cümle denetimi', () => {
+  for (const karar of ['Hedef tarihi yarına kadar yazalım.', 'Tarihleri üç gün içinde ekleyelim.',
+      'Bugün tamamlayalım.', 'Yüksek öncelikli işleri hemen değerlendirelim.',
+      'Planı güncelleyelim. Bir not ekleyelim.', 'a'.repeat(181)+'.']) {
+    assert.throws(() => R.validateDraft({...note,karar}));
+  }
+  const valid = {karar:'Geciken işler için teslim planını güncelleyelim.',soru:'Sorumlusu olmayan işi kim üstlenecek?'};
+  assert.deepEqual(R.validateDraft(valid),valid);
+  assert.equal(R.validateNote({...note,karar:'Bugün tamamlayalım.'}).karar,'Bugün tamamlayalım.');
+});
+
+test('yerel model örneği tüm kayıtlara ve hesaplara sadık kalır', () => {
+  const sample = R.summarize(R.parse(read('ollama-qwen35.json')));
+  const original = R.summarize(R.demo());
+  assert.deepEqual(sample.plan.items,original.plan.items);
+  assert.deepEqual(sample.counts,original.counts);
+  assert.deepEqual(sample.summary,original.summary);
+  assert.deepEqual(R.validateDraft(sample.plan.note),sample.plan.note);
+  for (const ext of ['txt','md']) {
+    const output = read('ollama-qwen35.'+ext);
+    assert.equal(output,R.render(sample,ext));
+    assert.ok(output.includes(sample.plan.note.karar));
+    assert.ok(output.includes(sample.plan.note.soru));
+  }
+});

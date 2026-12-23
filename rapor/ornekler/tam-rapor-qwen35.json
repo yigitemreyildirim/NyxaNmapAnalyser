@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "name": "Bilgi güvenliği · Aralık değerlendirmesi",
+  "date": "2026-12-23",
+  "items": [
+    {
+      "id": "NYX-014",
+      "title": "Erişim yetkilerinin dönemsel onayı",
+      "owner": "Kimlik Yönetimi",
+      "priority": "Yüksek",
+      "status": "working",
+      "due": "2026-12-20",
+      "action": "Birim yöneticilerinden eksik onayları topla.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-018",
+      "title": "Yedekleme tutanaklarının arşivlenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-24",
+      "action": "",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-021",
+      "title": "Veri saklama takviminin güncellenmesi",
+      "owner": "Uyum",
+      "priority": "Orta",
+      "status": "planned",
+      "due": "2026-12-29",
+      "action": "Yeni takvimi hukuk biriminin onayına sun.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-025",
+      "title": "İş sürekliliği sorumlularının atanması",
+      "owner": "",
+      "priority": "Yüksek",
+      "status": "planned",
+      "due": "",
+      "action": "Birimlerin yedek sorumlularını listele.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-011",
+      "title": "Eğitim katılım kayıtlarının tamamlanması",
+      "owner": "İnsan Kaynakları",
+      "priority": "Düşük",
+      "status": "done",
+      "due": "2026-12-16",
+      "action": "",
+      "evidence": "EĞT-2026-12 imza listesi"
+    },
+    {
+      "id": "NYX-012",
+      "title": "Değişiklik onay sürecinin belgelenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-18",
+      "action": "",
+      "evidence": "Değişiklik kurulu tutanağı 42"
+    }
+  ],
+  "full": {
+    "model": "qwen3.5:9b",
+    "ozet": "Erişim yetkilerinin dönemsel onayı işi hedef tarihini aşmış durumda ve birim yöneticilerinden eksik onayların toplanması planlanmaktadır. Yedekleme tutanaklarının arşivlenmesi teslimi yaklaşan aşamada olup kapanış bildirilmiş ancak belgenin referansı henüz beklenmektedir. İş sürekliliği sorumlularının atanması hedef tarihi henüz belli olmayan bir iş olarak kayıtlarda yer almaktadır.",
+    "takvim": "Erişim yetkilerinin dönemsel onayı işi öncelikli olarak değerlendirilmeli ve mevcut gecikme nedeniyle acilen ele alınmalıdır. Yedekleme tutanaklarının arşivlenmesi süreci ilerlemekte olup yakın bir tarihte tamamlanması beklenmektedir. İş sürekliliği sorumlularının atanması işlemi için henüz net bir zaman çizelgesi bulunmamaktadır ve bu durum esnek bir takvim gerektirmektedir.",
+    "kalite": "Kayıtların izlenebilirliği değerlendirildiğinde, iş sürekliliği sorumlularının atanması sürecinde kayıt bilgisi kararların alınmasına doğrudan katkı sağlamaktadır. Yedekleme tutanaklarının arşivlenmesi aşamasında ise kapanış bildirilmiş ancak belgenin referansı henüz beklenmektedir.",
+    "kararlar": "Yönetimden iş sürekliliği sorumlularının atanması konusundaki kayıtların güncellenmesi yönünde öneri sunulmalı ve bu atamanın ardından sürecin izlenmesi sağlanmalıdır. Yedekleme tutanaklarının arşivlenmesi için beklenen belge referansının alınması durumunda dosyanın kapanış durumu resmi olarak güncellenmelidir. Erişim yetkilerinin dönemsel onayı işi için birim yöneticilerinden gelen eksik onayların toplanması sürecinin takibi düzenli olarak yapılmalıdır.",
+    "yontem": "Durumların sınıflandırılması yalnızca kapalı işaretlenen ve belge referansı bulunan kayıtların kapanmış sayıldığı kriterlere dayanmaktadır. Referanssız kapanışlar onayı bekleyen açık kayıtlar arasında yer alarak sürecin tamamlanmadığını göstermektedir.",
+    "kayitlar": [
+      {
+        "id": "NYX-014",
+        "degerlendirme": "Erişim yetkilerinin dönemsel onayı işi devam etmektedir ancak hedef tarih geçmiş olup gecikmenin nedenleri henüz belirlenmemiştir.",
+        "takip": "Birim yöneticilerinden eksik onayların toplanması planlanmaktadır. Bu adımın gerçekleştirilmesi durumunda sürecin normal akışına döneceği öngörülmektedir. İşin konusuyla ilgili bir kayıt örneği, yetki onaylarının eksikliği veya gecikmesi durumlarında referans alınarak süreç takibinde kullanılabilir."
+      },
+      {
+        "id": "NYX-025",
+        "degerlendirme": "İş sürekliliği sorumlularının atanması projesi şu anda planlama aşamasında olup, henüz sorumlu kişi atandığına dair bir kayıt bulunmamaktadır.",
+        "takip": "Birimlerin yedek sorumlularını listeleme adımı tamamlanana kadar hedef tarih belirlenemeyeceği ve zamanında teslim durumu değerlendirilemeyeceği göz önünde bulundurulmalıdır."
+      },
+      {
+        "id": "NYX-018",
+        "degerlendirme": "Yedekleme tutanaklarının arşivlenmesi işi resmi olarak kapanış bildirimi almış ancak fiili tamamlanma durumu mevcut değildir.",
+        "takip": "Hedef tarihin yaklaştığı göz önüne alındığında, işlem için gerekli olan kapanış belgesinin referans numarasının sisteme kaydedilmesi önerilmektedir."
+      },
+      {
+        "id": "NYX-021",
+        "degerlendirme": "Veri saklama takviminin güncellenmesi işi şu anda planlama aşamasında yer almaktadır ve hedeflenen tarih yaklaşmaktadır.",
+        "takip": "Yeni takvim taslağı hukuk birimine sunulmadan önce mevcut veri tutma politikalarıyla uyumluluğu doğrulanmalıdır. Hukuk biriminin geri bildirim sürecinin süresi, nihai onayın ne zaman alınacağını belirleyecektir. Takip için işin konusu ile ilgili bir kayıt örneği olarak 'Veri Saklama Takvimi Revizyon Talebi' formu kullanılabilir. Bu formda mevcut sürelerin hukuki gerekliliklerle karşılaştırılması ve eksikliklerin listelenmesi yer almalıdır. Bu kayıt, hukuk biriminin onay sürecinde referans alınarak değerlendirme yapılması amacıyla hazırlanmalıdır."
+      },
+      {
+        "id": "NYX-012",
+        "degerlendirme": "Değişiklik onay sürecinin belgelenmesi işi, ilgili kayıt referansı ile kapatılmıştır. Mevcut veri kaynağı yalnızca kayıt alanlarını içermektedir ve bu durum ileride belgeye erişim sağlanmasını zorlaştırmaktadır.",
+        "takip": "Belgeye gelecekte erişim kolaylığı sağlamak amacıyla kayıt sisteminde ilgili dokümantasyonun saklanması önerilmektedir. Kaydın işin konusuyla olan bağının korunması için veri yapısında bu ilişkiyi açıkça tanımlayan alanların eklenmesi olasılığı değerlendirilmelidir."
+      },
+      {
+        "id": "NYX-011",
+        "degerlendirme": "Eğitim katılım kayıtlarının tamamlanması işi, ilgili kayıt belgesi referansı kullanılarak kapatılmıştır.",
+        "takip": "Gelecekte bu belgeye erişim sağlanırken, kaydın işin konusuyla olan bağının korunması için önlem alınması olasılığı değerlendirilmelidir."
+      }
+    ]
+  }
+}

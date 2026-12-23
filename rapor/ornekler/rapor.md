@@ -28,7 +28,7 @@ Düzeltme takibi  /  23.12.2026  /  6 kayıt
 
 ## 04   Kayıt kalitesi
 
-- 1 kayıtta kapanış kanıtı eksik. Onay bekliyor. (NYX-018)
+- 1 kayıtta kapanış kanıtının referansı eksik. Onay bekliyor. (NYX-018)
 - 1 açık iş için sorumlu atanmadı. (NYX-025)
 - 1 açık işte hedef tarih eksik. Gecikme hesaplanamadı. (NYX-025)
 

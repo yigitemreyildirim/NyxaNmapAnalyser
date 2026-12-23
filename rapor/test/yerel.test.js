@@ -65,3 +65,44 @@ test('Ollama istek gövdesi ve yanıtı, gerçek modele bağlanmadan', async t =
   done = false;
   await assert.rejects(draft(messages, AbortSignal.timeout(4000)),/Yarım/);
 });
+
+test('uydurulmuş süre reddedilir, ikinci deneme yalnızca sayımları ve sabit talimatı kullanır', async t => {
+  const messages = R.messages(counts);
+  let attempts = 0;
+  t.mock.method(global,'fetch', async (_, opts) => {
+    const body = JSON.parse(opts.body);
+    assert.equal(body.options.num_ctx,2048);
+    assert.equal(body.options.num_batch,128);
+    assert.equal(body.format.properties.karar.maxLength,150);
+    assert.ok(!opts.body.includes('üç gün'));
+    const value = ++attempts === 1 ? {...note, karar:'Teslim planını üç gün içinde güncelleyelim.'} : note;
+    return Response.json({done:true, message:{content:JSON.stringify(value)}});
+  });
+  assert.deepEqual(await draft(messages,AbortSignal.timeout(4000)),note);
+  assert.equal(attempts,2);
+  assert.equal(messages.length,2);
+});
+
+test('biçim hatasında en fazla bir ek deneme yapılır', async t => {
+  let attempts = 0;
+  t.mock.method(global,'fetch', async () => {
+    attempts++;
+    return Response.json({done:true,message:{content:'{' }});
+  });
+  await assert.rejects(draft(R.messages(counts),AbortSignal.timeout(4000)),/denetimini/);
+  assert.equal(attempts,2);
+});
+
+test('yükleme sorunu ve kurulu olmayan model ayrı açıklanır, ham hata gösterilmez', async t => {
+  let status = 500;
+  t.mock.method(global,'fetch',async () => Response.json({error:'test-detayı CUDA error'}, {status}));
+  for (const [code, expected] of [[500,/bellek/],[404,/bulunamadı/]]) {
+    status = code;
+    await assert.rejects(draft(R.messages(counts),AbortSignal.timeout(4000)), err => {
+      assert.match(err.message, expected);
+      assert.doesNotMatch(err.message,/test-detayı/);
+      assert.equal(err.status,503);
+      return true;
+    });
+  }
+});
