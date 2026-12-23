@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "name": "Bilgi güvenliği · Aralık değerlendirmesi",
+  "date": "2026-12-23",
+  "items": [
+    {
+      "id": "NYX-014",
+      "title": "Erişim yetkilerinin dönemsel onayı",
+      "owner": "Kimlik Yönetimi",
+      "priority": "Yüksek",
+      "status": "working",
+      "due": "2026-12-20",
+      "action": "Birim yöneticilerinden eksik onayları topla.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-018",
+      "title": "Yedekleme tutanaklarının arşivlenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-24",
+      "action": "",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-021",
+      "title": "Veri saklama takviminin güncellenmesi",
+      "owner": "Uyum",
+      "priority": "Orta",
+      "status": "planned",
+      "due": "2026-12-29",
+      "action": "Yeni takvimi hukuk biriminin onayına sun.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-025",
+      "title": "İş sürekliliği sorumlularının atanması",
+      "owner": "",
+      "priority": "Yüksek",
+      "status": "planned",
+      "due": "",
+      "action": "Birimlerin yedek sorumlularını listele.",
+      "evidence": ""
+    },
+    {
+      "id": "NYX-011",
+      "title": "Eğitim katılım kayıtlarının tamamlanması",
+      "owner": "İnsan Kaynakları",
+      "priority": "Düşük",
+      "status": "done",
+      "due": "2026-12-16",
+      "action": "",
+      "evidence": "EĞT-2026-12 imza listesi"
+    },
+    {
+      "id": "NYX-012",
+      "title": "Değişiklik onay sürecinin belgelenmesi",
+      "owner": "Altyapı",
+      "priority": "Orta",
+      "status": "done",
+      "due": "2026-12-18",
+      "action": "",
+      "evidence": "Değişiklik kurulu tutanağı 42"
+    }
+  ]
+}

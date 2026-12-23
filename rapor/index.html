@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Nyxa · Düzeltme raporu</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="report.js" defer></script>
+  <script src="ui.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="pen" viewBox="0 0 24 24"><path d="M15 5l4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="date" viewBox="0 0 24 24"><path d="M3 6h18v15H3zM7 3v5m10-5v5M3 11h18"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.4 7.2L19 14l-6.6 2.2L10 23l-2.6-6.8L1 14l6.4-2.8zM19 1v6m-3-3h6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  </svg>
+  <header><div class="wrap nav">
+    <div class="brand"><svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path fill="#9d91ff" d="M0 28 10 4h6L6 28zM18 28 28 4h6L24 28z"/><path fill="#fff" d="m10 4 8 24h6L16 4z"/></svg>NYXA</div>
+    <span class="product">Düzeltme takibi</span>
+    <span class="local">Yerel oturum</span>
+    <div class="actions">
+      <input hidden type="file" id="file" accept=".json,application/json">
+      <button id="load"><svg><use href="#upload"/></svg>JSON aç</button>
+      <button id="backup"><svg><use href="#save"/></svg>JSON kaydet</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="title-row">
+      <div>
+        <div class="meta"><svg><use href="#date"/></svg><span id="asof"></span><span id="badge" hidden>Örnek veri</span></div>
+        <h1><span id="title"></span><button class="icon" aria-label="Rapor adını ve tarihini düzenle" title="Adı ve tarihi düzenle" id="editPlan"><svg><use href="#pen"/></svg></button></h1>
+      </div>
+      <div class="actions">
+        <button id="newPlan">Yeni rapor</button>
+        <button id="preview" class="primary" disabled><svg><use href="#doc"/></svg>Raporu görüntüle</button>
+      </div>
+    </div>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <section class="metrics panel" aria-label="Durum göstergeleri">
+      <div class="progress">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle id="ring" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="0 100"/></svg>
+        <div><span>Kapanış oranı</span><strong id="rate"></strong><small id="ratio"></small></div>
+      </div>
+      <div><span>Açık işler</span><strong id="openCount"></strong><small id="high"></small></div>
+      <div><span>Geciken</span><strong id="lateCount"></strong><small>Hedef tarihi geçti</small></div>
+      <div><span>Yaklaşan teslim</span><strong id="soonCount"></strong><small>Bugün ve sonraki 7 gün</small></div>
+    </section>
+    <div class="grid">
+      <section class="panel list">
+        <div class="row inside"><h2>İş planı <span id="quantity"></span></h2>
+          <button id="add" class="primary"><svg><use href="#plus"/></svg>Kayıt ekle</button>
+        </div>
+        <div id="filters" class="inside" hidden>
+          <label class="search"><svg><use href="#search"/></svg><input type="search" placeholder="Kod, başlık veya sorumlu ara" aria-label="Kayıt ara" id="query"></label>
+          <select id="filter" aria-label="Duruma göre filtrele">
+            <option value="all">Tüm kayıtlar</option><option value="active">Açık işler</option><option value="late">Geciken</option>
+            <option value="soon">Yaklaşan</option><option value="review">Onay bekleyen</option><option value="done">Kapanan</option>
+          </select>
+        </div>
+        <div id="empty">
+          <div class="paper"><svg><use href="#doc"/></svg></div>
+          <h2>İlk kaydınızı ekleyin</h2>
+          <p>Her işin sorumlusunu, hedef tarihini ve kapanış belgesini tek bir raporda takip edin.</p>
+          <button id="example">Örnek raporu incele</button>
+        </div>
+        <div id="records" hidden>
+          <div class="record columns"><span>Kayıt ve sorumlu</span><span>Durum</span><span>Hedef tarih</span><span></span></div>
+          <div id="rows"></div>
+          <p id="none" hidden>Filtreye uygun kayıt bulunamadı.</p>
+        </div>
+      </section>
+      <aside>
+        <section class="panel inside">
+          <div class="row"><h2>Yönetici özeti</h2><svg class="accent"><use href="#doc"/></svg></div>
+          <div id="summary"></div>
+          <div id="note" hidden></div>
+          <button id="editor" disabled><svg><use href="#spark"/></svg>Karar notu hazırla</button>
+        </section>
+        <section class="panel inside"><h2>Kayıt kalitesi</h2><div id="gaps"></div></section>
+      </aside>
+    </div>
+    <footer>Veriler bu sekmede tutulur. Daha sonra devam etmek için JSON kaydedin. Rapor çıktıları tüm kayıtları içerir.</footer>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <form id="details">
+      <h2 id="settingsTitle">Rapor bilgileri</h2>
+      <label>Rapor adı<input name="name" required maxlength="100"></label>
+      <label>Rapor tarihi<input name="date" type="date" required></label>
+      <p class="error" role="alert"></p>
+      <div class="buttons"><button type="button" data-close>Vazgeç</button><button class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="entry" aria-labelledby="entryTitle">
+    <form id="edit">
+      <h2 id="entryTitle">Kayıt ekle</h2>
+      <label>Başlık<input name="title" maxlength="140" placeholder="Yapılacak iş" required></label>
+      <div class="pair">
+        <label>Kayıt kodu<input name="id" required maxlength="24"></label>
+        <label>Sorumlu<input name="owner" maxlength="60" placeholder="Ekip veya kişi"></label>
+        <label>Öncelik<select name="priority"><option>Yüksek</option><option selected>Orta</option><option>Düşük</option></select></label>
+        <label>Durum<select name="status">
+          <option value="planned">Planlandı</option><option value="working">Sürüyor</option>
+          <option value="review">Onay bekliyor</option><option value="done">Kapandı</option>
+        </select></label>
+      </div>
+      <label>Hedef tarih<input name="due" type="date"></label>
+      <label>Sonraki adım<textarea name="action" rows="2" maxlength="400"></textarea></label>
+      <label>Kanıt referansı<input name="evidence" maxlength="160" placeholder="Belge adı veya kayıt numarası"></label>
+      <small>Kanıt referansı eksik kapanışlar raporda onay bekler.</small>
+      <p class="error" role="alert"></p>
+      <div class="buttons"><button type="button" id="remove">Kaydı sil</button><button type="button" data-close>Vazgeç</button><button class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="ai" aria-labelledby="aiTitle">
+    <form id="aiForm">
+      <h2 id="aiTitle">Karar notu</h2>
+      <p>Öneriyi kendiniz yazabilir veya yerel Ollama ile bir taslak oluşturabilirsiniz. Modele yalnızca toplu sayılar gider.</p>
+      <details><summary>Model talimatlarını ve verileri incele</summary><pre id="prompt"></pre></details>
+      <button id="generate" type="button"><svg><use href="#spark"/></svg>Yerel taslak oluştur</button>
+      <small id="aiInfo" role="status"></small>
+      <label>Karar önerisi<textarea name="karar" required maxlength="180" rows="3"></textarea></label>
+      <label>Takip sorusu<textarea name="soru" required maxlength="180" rows="2"></textarea></label>
+      <small>Her alan için en az 12 karakter kullanın. Rakam, bağlantı ve biçimlendirme eklemeyin. Kaydetmeden önce metni gözden geçirin.</small>
+      <p class="error" role="alert"></p>
+      <div class="buttons"><button type="button" id="removeNote">Notu çıkar</button><button type="button" data-close>Vazgeç</button><button class="primary">Rapora ekle</button></div>
+    </form>
+  </dialog>
+  <dialog id="reportView" aria-labelledby="viewTitle">
+    <div class="row"><h2 id="viewTitle">Rapor önizlemesi</h2><button data-close>Kapat</button></div>
+    <div class="buttons"><button id="copy">Metni kopyala</button><button id="print">Yazdır / PDF</button><button id="md">Markdown indir</button><button class="primary" id="txt"><svg><use href="#save"/></svg>TXT indir</button></div>
+    <small id="copyState" role="status"></small>
+    <article class="document" id="output"></article>
+  </dialog>
+  <article class="document" id="printout"></article>
+</body>
+</html>
